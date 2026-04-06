@@ -1,0 +1,2 @@
+[console_scripts]
+organize-photos = photo_sim_sort.cli:main
