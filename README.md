@@ -89,6 +89,9 @@ Open `review.html` in your browser. The report works offline after generation an
 - **Photo duels.** Pick your favorite from two similar shots. The winner faces the next shot in the group until you have a keeper. Picks stay in the open report for that session.
 - **Visual echoes.** Discover lookalike images taken at least 90 days apart, such as two visits to the same spot. This uses capture dates from EXIF and CLIP similarity.
 
+- **Visual trail.** Start at the earliest shot and hop to the most visually similar unused scene, with one shot per cluster.
+- **Palette hunt.** Open a color swatch to find up to six shots where that color covers the most of the frame.
+
 Review-only mode leaves the source photos untouched. If you also pass `--output`, the CLI prints the normal copy plan. Add `--apply` to run it. Use a new filename for each report.
 
 ## CLI options (summary)

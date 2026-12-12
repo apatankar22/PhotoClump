@@ -67,7 +67,8 @@ def test_review_only_uses_capture_dates_and_preserves_sources(tmp_path, monkeypa
 
     assert cli.main(arguments) == 0
     html = report.read_text()
-    duels, echoes = html.split("<h2>Visual echoes</h2>")
+    duels, rest = html.split("<h2>Visual echoes</h2>")
+    echoes, _ = rest.split("<h2>Visual trail</h2>")
     assert duels.count('data:image/jpeg;base64,') == 3
     assert "earlier &amp; shot.jpg" in echoes
     assert "later.jpg" in echoes
@@ -75,3 +76,27 @@ def test_review_only_uses_capture_dates_and_preserves_sources(tmp_path, monkeypa
     assert cli.main(arguments) == 2
     assert report.read_text() == html
     assert {p.name: p.read_bytes() for p in photos.iterdir()} == originals
+
+
+def test_review_trail_skips_repeat_scenes_and_palette_ranks_coverage(tmp_path, monkeypatch):
+    photos = tmp_path / "photos"
+    photos.mkdir()
+    for i, color in enumerate(("red", "red", "blue", "green")):
+        image = Image.new("RGB", (16, 16), color)
+        if i == 0:
+            image.paste("white", (0, 0, 8, 16))
+        exif = image.getexif()
+        exif[36867] = f"2024:01:0{i + 1} 00:00:00"
+        image.save(photos / f"frame-{i}.png", exif=exif)
+
+    vectors = np.array([[1, 0], [1, 0], [0.6, 0.8], [-0.6, 0.8]])
+    monkeypatch.setattr(cli, "get_embeddings", lambda *args, **kwargs: vectors)
+    report = tmp_path / "review.html"
+    assert cli.main(["--input", str(photos), "--review", str(report)]) == 0
+
+    trail, palettes = report.read_text().split("<h2>Visual trail</h2>")[1].split("<h2>Palette hunt</h2>")
+    assert "frame-1.png" not in trail
+    assert trail.index("frame-0.png") < trail.index("frame-2.png") < trail.index("frame-3.png")
+    red = palettes.split(">Red</summary>")[1].split("</details>")[0]
+    assert red.index("frame-1.png") < red.index("frame-0.png")
+    assert "frame-2.png" not in red

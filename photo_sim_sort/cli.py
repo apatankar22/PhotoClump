@@ -86,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--review",
         type=Path,
-        help="Write a local HTML review with photo duels and visual echoes.",
+        help="Write a local HTML review for comparing and exploring photos.",
     )
     args = parser.parse_args(argv)
 

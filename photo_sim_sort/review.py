@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
+from photo_sim_sort.explore import PALETTES, palette_matches, visual_trail
 from photo_sim_sort.ingest import ImageRecord
 
 
@@ -100,12 +101,30 @@ def write_review(
     ]
     duel_section = "".join(duels) or "<p>No groups with multiple photos.</p>"
     echo_section = "".join(echoes) or "<p>No matches with capture dates at least 90 days apart.</p>"
+    trail = visual_trail(records, embeddings, labels)
+    trail_section = (
+        '<ol class="photos trail">' + "".join(f"<li>{card(i)}</li>" for i in trail) + "</ol>"
+        if len(trail) >= 2 else "<p>A trail needs photos from at least two scenes.</p>"
+    )
+    palettes = palette_matches(records)
+    palette_sections = [
+        f'<details><summary><span class="swatch" style="background:{color}" aria-hidden="true">'
+        f'</span>{name}</summary><div class="photos">'
+        + "".join(card(i) for i in palettes[name]) + "</div></details>"
+        for name, color, _ in PALETTES
+        if name in palettes
+    ]
+    palette_section = "".join(palette_sections) or "<p>No strong colors found in this set.</p>"
     # Exclusive creation protects an existing report or another file at this path.
     with path.open("x", encoding="utf-8") as report:
         report.write(
             _PAGE_START + "<h2>Photo duels</h2>" + duel_section
             + "<h2>Visual echoes</h2><p>Similar shots from different months.</p>"
-            + echo_section + _PAGE_END
+            + echo_section
+            + "<h2>Visual trail</h2><p>Follow the closest visual match from scene to scene.</p>"
+            + trail_section
+            + "<h2>Palette hunt</h2><p>Open a color to see where it shows up most.</p>"
+            + palette_section + _PAGE_END
         )
 
 
@@ -120,6 +139,11 @@ _PAGE_START = """<!doctype html>
   article { border-top: 1px solid GrayText; padding: 12px 0; }
   .photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 16px; padding: 0; list-style: none; }
+  .trail { list-style: decimal inside; }
+  details { border-top: 1px solid GrayText; padding: 12px 0; }
+  summary { cursor: pointer; padding: 6px 0; }
+  .swatch { display: inline-block; width: 1em; height: 1em; border-radius: 50%;
+            vertical-align: middle; margin: 0 0.5em; }
   figure { margin: 0 0 10px; overflow-wrap: anywhere; }
   img { display: block; width: 100%; height: clamp(130px, 35vw, 340px);
         object-fit: contain; background: Canvas; }
