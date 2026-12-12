@@ -1,17 +1,13 @@
-PhotoClump
-==========
+# PhotoClump
 
-Group visually similar photos (bursts / scenes), order them within each group, and copy them into a new folder with consistent names like `set_01_img_01.jpg`.
+PhotoClump is a local prototype for browsing and organizing photo libraries by visual similarity. It generates an offline browser report from a folder of photos and can also group, order, and copy photos into consistently named sets.
 
-## Features
+## Concepts for Apple Photos
 
-- **CLIP-based similarity**: uses a pretrained CLIP vision encoder to embed each image.
-- **DBSCAN clustering**: automatically finds groups of related photos, with singleton photos handled as their own sets.
-- **Smart ordering**: sorts within each set by EXIF timestamp when available, otherwise by greedy nearest-neighbor in embedding space.
-- **Safe by default**: dry-run mode prints the planned `src -> dest` mapping without touching your files.
-- **Copy vs move**: copies by default; only moves when you explicitly ask for in-place operation.
+- **Related Photos.** Open a photo and discover visually similar shots from months or years earlier. The prototype demonstrates the idea through Visual Echoes, a report that pairs similar images with capture dates at least 90 days apart.
+- **Album Highlights.** See a large album as a handful of distinct shots, then open the group behind any highlight. The prototype's Six-Shot Shortlist selects up to six representative photos and shows how many images each one represents.
 
-Supported formats: `JPG`, `JPEG`, `PNG`, `HEIC` (via `pillow-heif`).
+Supported formats include JPG, JPEG, PNG, and HEIC.
 
 ## Installation
 
@@ -27,7 +23,23 @@ pip install -e ".[dev]"
 
 This installs the `organize-photos` CLI into the virtualenv.
 
-## Basic usage
+## Try the prototype
+
+```bash
+organize-photos --input /path/to/photos --review review.html
+```
+
+Open `review.html` in your browser. The report works offline after generation and embeds reduced-size copies of the photos it displays.
+
+- **Six-shot shortlist.** Skim up to six visually distinct photos and see how many photos each represents. The report skips extra picks once everything closely resembles a photo already on the shortlist.
+- **Photo duels.** Pick your favorite from two similar shots. The winner faces the next shot in the group until you have a keeper. Picks stay in the open report for that session.
+- **Visual echoes.** Discover lookalike images taken at least 90 days apart, such as two visits to the same spot. This uses capture dates from EXIF and CLIP similarity.
+- **Visual trail.** Start at the earliest shot and hop to the most visually similar unused scene, with one shot per cluster.
+- **Palette hunt.** Open a color swatch to find up to six shots where that color covers the most of the frame.
+
+Review-only mode leaves the source photos untouched. If you also pass `--output`, the CLI prints the normal copy plan. Add `--apply` to run it. Use a new filename for each report.
+
+## Organize photos into folders
 
 **Dry run** (no files are written):
 
@@ -78,31 +90,13 @@ organize-photos \
   --apply
 ```
 
-## Review your photos
-
-```bash
-organize-photos --input /path/to/photos --review review.html
-```
-
-Open `review.html` in your browser. The report works offline after generation and embeds reduced-size copies of the photos it displays.
-
-- **Six-shot shortlist.** Skim up to six visually distinct photos and see how many photos each represents. The report skips extra picks once everything closely resembles a photo already on the shortlist.
-- **Photo duels.** Pick your favorite from two similar shots. The winner faces the next shot in the group until you have a keeper. Picks stay in the open report for that session.
-- **Visual echoes.** Discover lookalike images taken at least 90 days apart, such as two visits to the same spot. This uses capture dates from EXIF and CLIP similarity.
-
-- **Visual trail.** Start at the earliest shot and hop to the most visually similar unused scene, with one shot per cluster.
-- **Palette hunt.** Open a color swatch to find up to six shots where that color covers the most of the frame.
-
-Review-only mode leaves the source photos untouched. If you also pass `--output`, the CLI prints the normal copy plan. Add `--apply` to run it. Use a new filename for each report.
-
 ## CLI options (summary)
 
 ```text
 organize-photos --help
 ```
 
-Key flags:
-
+- `--review` writes a standalone HTML report.
 - `--input`: root directory to scan (required).
 - `--output`: destination root (required for copy plans).
 - `--in-place`: move files inside `--input` instead of copying; **omit this** if you only want copies.
