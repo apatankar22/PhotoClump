@@ -10,6 +10,7 @@ from photo_sim_sort.cluster import cluster_embeddings
 from photo_sim_sort.embed import get_embeddings, pick_device
 from photo_sim_sort.ingest import discover_images, load_records
 from photo_sim_sort.io_ops import apply_plans, run_pipeline_plans
+from photo_sim_sort.review import write_review
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -82,6 +83,11 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Path to .npz embedding cache (created/reused).",
     )
+    parser.add_argument(
+        "--review",
+        type=Path,
+        help="Write a local HTML review with photo duels and visual echoes.",
+    )
     args = parser.parse_args(argv)
 
     input_root = args.input.resolve()
@@ -89,14 +95,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: --input is not a directory: {input_root}", file=sys.stderr)
         return 2
 
+    if args.review is not None and args.review.suffix.lower() != ".html":
+        parser.error("--review requires a path ending in .html")
+
     if args.in_place:
         output_root = input_root
         move = True
     else:
-        if args.output is None:
-            print("error: --output is required unless --in-place", file=sys.stderr)
+        if args.output is None and (args.review is None or args.apply):
+            print("error: --output is required unless using --in-place or review only", file=sys.stderr)
             return 2
-        output_root = args.output.resolve()
+        output_root = args.output.resolve() if args.output is not None else None
         move = False
 
     paths = discover_images(input_root)
@@ -115,6 +124,17 @@ def main(argv: list[str] | None = None) -> int:
         cache_path=args.cache,
     )
     labels = cluster_embeddings(embeddings, eps=args.eps, min_samples=args.min_samples)
+    if args.review is not None:
+        try:
+            write_review(args.review, input_root, records, embeddings, labels)
+        except OSError as error:
+            print(f"error: could not write review: {error}", file=sys.stderr)
+            return 2
+        print(f"Review written to {args.review}", file=sys.stderr)
+
+    if output_root is None:
+        return 0
+
     plans = run_pipeline_plans(
         records, embeddings, labels, output_root, flat=args.flat
     )

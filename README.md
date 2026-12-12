@@ -1,5 +1,5 @@
-photo-sim-sort
-===============
+PhotoClump
+==========
 
 Group visually similar photos (bursts / scenes), order them within each group, and copy them into a new folder with consistent names like `set_01_img_01.jpg`.
 
@@ -15,10 +15,11 @@ Supported formats: `JPG`, `JPEG`, `PNG`, `HEIC` (via `pillow-heif`).
 
 ## Installation
 
-From the project root:
+Clone the repo and install the CLI:
 
 ```bash
-cd /Users/amoghvp/Documents/photo_sim_sort
+git clone https://github.com/apatankar22/PhotoClump.git
+cd PhotoClump
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
@@ -77,6 +78,19 @@ organize-photos \
   --apply
 ```
 
+## Review your photos
+
+```bash
+organize-photos --input /path/to/photos --review review.html
+```
+
+Open `review.html` in your browser. The report works offline after generation and embeds reduced-size copies of the photos it displays.
+
+- **Photo duels.** Pick your favorite from two similar shots. The winner faces the next shot in the group until you have a keeper. Picks stay in the open report for that session.
+- **Visual echoes.** Discover lookalike images taken at least 90 days apart, such as two visits to the same spot. This uses capture dates from EXIF and CLIP similarity.
+
+Review-only mode leaves the source photos untouched. If you also pass `--output`, the CLI prints the normal copy plan. Add `--apply` to run it. Use a new filename for each report.
+
 ## CLI options (summary)
 
 ```text
@@ -86,9 +100,9 @@ organize-photos --help
 Key flags:
 
 - `--input`: root directory to scan (required).
-- `--output`: destination root (required unless `--in-place`).
+- `--output`: destination root (required for copy plans).
 - `--in-place`: move files inside `--input` instead of copying; **omit this** if you only want copies.
-- `--apply`: actually copy/move files. Without this, it’s dry-run only.
+- `--apply`: actually copy/move files. Without this, the copy/move plan is a dry run.
 - `--flat`: put all files directly under `--output` instead of `set_XX/` subfolders.
 - `--eps`: DBSCAN eps on cosine distance (default `0.2`).
 - `--min-samples`: DBSCAN `min_samples` (default `2`).

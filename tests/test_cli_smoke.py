@@ -42,3 +42,36 @@ def test_cli_dry_run_no_clip(tmp_path, monkeypatch):
         ]
     )
     assert code == 0
+
+
+def test_review_only_uses_capture_dates_and_preserves_sources(tmp_path, monkeypatch):
+    photos = tmp_path / "photos"
+    photos.mkdir()
+    for name, capture_date in [
+        ("earlier & shot.jpg", "2024:01:01 12:00:00"),
+        ("later.jpg", "2024:07:01 12:00:00"),
+        ("undated.jpg", None),
+    ]:
+        image = Image.new("RGB", (8, 8))
+        exif = image.getexif()
+        if capture_date:
+            exif[36867] = capture_date
+        image.save(photos / name, exif=exif)
+
+    originals = {p.name: p.read_bytes() for p in photos.iterdir()}
+    monkeypatch.setattr(
+        cli, "get_embeddings", lambda *args, **kwargs: np.array([[1, 0]] * 3, dtype=float)
+    )
+    report = tmp_path / "review.html"
+    arguments = ["--input", str(photos), "--review", str(report)]
+
+    assert cli.main(arguments) == 0
+    html = report.read_text()
+    duels, echoes = html.split("<h2>Visual echoes</h2>")
+    assert duels.count('data:image/jpeg;base64,') == 3
+    assert "earlier &amp; shot.jpg" in echoes
+    assert "later.jpg" in echoes
+    assert "undated.jpg" not in echoes
+    assert cli.main(arguments) == 2
+    assert report.read_text() == html
+    assert {p.name: p.read_bytes() for p in photos.iterdir()} == originals
