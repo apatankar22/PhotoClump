@@ -98,31 +98,6 @@ def diverse_shortlist(embeddings: np.ndarray) -> list[tuple[int, int]]:
     return [(photo, int(counts[i])) for i, photo in enumerate(chosen)]
 
 
-def match_questions(
-    embeddings: np.ndarray, echoes: list[tuple[int, int]]
-) -> list[tuple[int, list[int], int]]:
-    """Turn clear cross-date lookalikes into three-option questions."""
-    vectors = _unit_vectors(embeddings)
-    questions = []
-    for anchor, answer in echoes:
-        similarity = vectors @ vectors[anchor]
-        other = vectors @ vectors[answer]
-        eligible = np.flatnonzero(
-            (similarity < similarity[answer] - 0.04) & (other < 0.95)
-        )
-        eligible = eligible[(eligible != anchor) & (eligible != answer)]
-        if len(eligible) < 2:
-            continue
-        distractors = eligible[np.argsort(-similarity[eligible], kind="stable")[:2]]
-        # Rotate the answer through the three positions across successive rounds.
-        options = [int(i) for i in distractors]
-        options.insert(len(questions) % 3, answer)
-        questions.append((anchor, options, answer))
-        if len(questions) == 5:
-            break
-    return questions
-
-
 def _unit_vectors(embeddings: np.ndarray) -> np.ndarray:
     norms = np.linalg.norm(embeddings, axis=1, keepdims=True)
     return embeddings / np.maximum(norms, 1e-12)
