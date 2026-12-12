@@ -4,6 +4,7 @@ PhotoClump is a local prototype for browsing and organizing photo libraries by v
 
 ## Concepts for Apple Photos
 
+- **Other Angles.** Open a shared capture and switch between original views of the same moment while it plays. The prototype takes exported clips and aligns them using their shared audio.
 - **Related Photos.** Open a photo and discover visually similar shots from months or years earlier. The prototype demonstrates the idea through Visual Echoes, a report that pairs similar images with capture dates at least 90 days apart.
 - **Album Highlights.** See a large album as a handful of distinct shots, then open the group behind any highlight. The prototype's Six-Shot Shortlist selects up to six representative photos and shows how many images each one represents.
 
@@ -23,7 +24,19 @@ pip install -e ".[dev]"
 
 This installs the `organize-photos` CLI into the virtualenv.
 
-## Try the prototype
+## Try Other Angles
+
+Install FFmpeg so that both `ffmpeg` and `ffprobe` are on your PATH. Record the same moment on two devices, include a distinct common sound such as a clap, then export the video from each device. For a Live Photo, use **Save as Video** in Photos.
+
+```bash
+photo-angles front.mov side.mov --output other-angles.html
+```
+
+Open the HTML file in a browser. Press **Play**, then use the angle buttons or swipe across the video on a touchscreen. The file contains all the footage and plays offline. It uses the first clip's audio.
+
+The prototype accepts two to four clips up to 30 seconds each, searches for matches within two seconds by default, and plays up to 20 seconds of shared footage. For silent clips or uncertain audio matches, provide each clip's start time on a common timeline using `--offsets`. For example, `--offsets 0 0.4` means the second camera started 0.4 seconds after the first.
+
+## Try the photo review
 
 ```bash
 organize-photos --input /path/to/photos --review review.html

@@ -23,6 +23,7 @@ dev = [
 
 [project.scripts]
 organize-photos = "photo_sim_sort.cli:main"
+photo-angles = "photo_sim_sort.angles:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
