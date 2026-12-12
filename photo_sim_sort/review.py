@@ -10,7 +10,13 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
-from photo_sim_sort.explore import PALETTES, palette_matches, visual_trail
+from photo_sim_sort.explore import (
+    PALETTES,
+    diverse_shortlist,
+    match_questions,
+    palette_matches,
+    visual_trail,
+)
 from photo_sim_sort.ingest import ImageRecord
 
 
@@ -95,9 +101,10 @@ def write_review(
             f'<ul class="photos">{photos}</ul></article>'
         )
 
+    echo_pairs = visual_echoes(records, embeddings)
     echoes = [
         '<article><div class="photos">' + card(earlier) + card(later) + "</div></article>"
-        for earlier, later in visual_echoes(records, embeddings)
+        for earlier, later in echo_pairs
     ]
     duel_section = "".join(duels) or "<p>No groups with multiple photos.</p>"
     echo_section = "".join(echoes) or "<p>No matches with capture dates at least 90 days apart.</p>"
@@ -115,10 +122,31 @@ def write_review(
         if name in palettes
     ]
     palette_section = "".join(palette_sections) or "<p>No strong colors found in this set.</p>"
+    game = []
+    for anchor, options, answer in match_questions(embeddings, echo_pairs):
+        choices = "".join(
+            f'<li>{card(i)}<button type="button" data-match="{str(i == answer).lower()}">'
+            f'Pick option {position}</button></li>'
+            for position, i in enumerate(options, start=1)
+        )
+        game.append(
+            f'<article class="match"><h3>Round {len(game) + 1}</h3>{card(anchor)}'
+            f'<ol class="photos match-options">{choices}</ol><p role="status"></p></article>'
+        )
+    game_section = "".join(game) or "<p>No dated matches with enough distinct choices.</p>"
+    shortlist = "".join(
+        f'<li>{card(i)}<p>Represents {count} {"photo" if count == 1 else "photos"}</p></li>'
+        for i, count in diverse_shortlist(embeddings)
+    )
     # Exclusive creation protects an existing report or another file at this path.
     with path.open("x", encoding="utf-8") as report:
         report.write(
-            _PAGE_START + "<h2>Photo duels</h2>" + duel_section
+            _PAGE_START
+            + "<h2>Find the match</h2><p>Which photo most resembles the shot above it?</p>"
+            + game_section
+            + "<h2>Six-shot shortlist</h2><p>Get a quick overview with up to six distinct photos.</p>"
+            + f'<ul class="photos">{shortlist}</ul>'
+            + "<h2>Photo duels</h2>" + duel_section
             + "<h2>Visual echoes</h2><p>Similar shots from different months.</p>"
             + echo_section
             + "<h2>Visual trail</h2><p>Follow the closest visual match from scene to scene.</p>"
@@ -139,6 +167,10 @@ _PAGE_START = """<!doctype html>
   article { border-top: 1px solid GrayText; padding: 12px 0; }
   .photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 16px; padding: 0; list-style: none; }
+  @media (min-width: 600px) {
+    .match-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .match > figure { max-width: 340px; }
   .trail { list-style: decimal inside; }
   details { border-top: 1px solid GrayText; padding: 12px 0; }
   summary { cursor: pointer; padding: 6px 0; }
@@ -179,6 +211,20 @@ for (const duel of document.querySelectorAll('.duel')) {
       status.focus();
       choice.hidden = true;
     }
+  });
+}
+for (const round of document.querySelectorAll('.match')) {
+  const answer = round.querySelector('[data-match="true"]');
+  const status = round.querySelector('[role="status"]');
+  round.addEventListener('click', (event) => {
+    const choice = event.target.closest('button[data-match]');
+    if (!choice || status.textContent) return;
+    const label = answer.closest('li').querySelector('figcaption').firstChild.textContent;
+    status.textContent = choice === answer ? 'You found the match!' : 'Closest match: ' + label;
+    answer.textContent = 'Closest match';
+    for (const button of round.querySelectorAll('button')) button.disabled = true;
+    status.tabIndex = -1;
+    status.focus();
   });
 }
 </script>

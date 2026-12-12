@@ -32,9 +32,7 @@ def visual_trail(
         representatives.setdefault(key, i)
 
     candidates = np.array(list(representatives.values()))
-    vectors = embeddings[candidates]
-    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
-    vectors = vectors / np.maximum(norms, 1e-12)
+    vectors = _unit_vectors(embeddings[candidates])
     current = 0
     steps = [int(candidates[current])]
     available = np.ones(len(candidates), dtype=bool)
@@ -76,3 +74,55 @@ def palette_matches(records: list[ImageRecord]) -> dict[str, list[int]]:
         for name, scores in matches.items()
         if scores
     }
+
+
+def diverse_shortlist(embeddings: np.ndarray) -> list[tuple[int, int]]:
+    """Select up to six diverse photos and count the neighbors each represents."""
+    if not len(embeddings):
+        return []
+    vectors = _unit_vectors(embeddings)
+    first = int((vectors @ vectors.mean(axis=0)).argmax())
+    chosen = [first]
+    best_similarity = vectors @ vectors[first]
+    best_similarity[first] = np.inf
+    while len(chosen) < min(6, len(vectors)):
+        next_photo = int(best_similarity.argmin())
+        if best_similarity[next_photo] >= 0.90:
+            break
+        chosen.append(next_photo)
+        best_similarity = np.maximum(best_similarity, vectors @ vectors[next_photo])
+        best_similarity[chosen] = np.inf
+    assignment = (vectors @ vectors[chosen].T).argmax(axis=1)
+    assignment[chosen] = np.arange(len(chosen))
+    counts = np.bincount(assignment, minlength=len(chosen))
+    return [(photo, int(counts[i])) for i, photo in enumerate(chosen)]
+
+
+def match_questions(
+    embeddings: np.ndarray, echoes: list[tuple[int, int]]
+) -> list[tuple[int, list[int], int]]:
+    """Turn clear cross-date lookalikes into three-option questions."""
+    vectors = _unit_vectors(embeddings)
+    questions = []
+    for anchor, answer in echoes:
+        similarity = vectors @ vectors[anchor]
+        other = vectors @ vectors[answer]
+        eligible = np.flatnonzero(
+            (similarity < similarity[answer] - 0.04) & (other < 0.95)
+        )
+        eligible = eligible[(eligible != anchor) & (eligible != answer)]
+        if len(eligible) < 2:
+            continue
+        distractors = eligible[np.argsort(-similarity[eligible], kind="stable")[:2]]
+        # Rotate the answer through the three positions across successive rounds.
+        options = [int(i) for i in distractors]
+        options.insert(len(questions) % 3, answer)
+        questions.append((anchor, options, answer))
+        if len(questions) == 5:
+            break
+    return questions
+
+
+def _unit_vectors(embeddings: np.ndarray) -> np.ndarray:
+    norms = np.linalg.norm(embeddings, axis=1, keepdims=True)
+    return embeddings / np.maximum(norms, 1e-12)

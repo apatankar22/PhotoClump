@@ -67,7 +67,7 @@ def test_review_only_uses_capture_dates_and_preserves_sources(tmp_path, monkeypa
 
     assert cli.main(arguments) == 0
     html = report.read_text()
-    duels, rest = html.split("<h2>Visual echoes</h2>")
+    duels, rest = html.split("<h2>Photo duels</h2>")[1].split("<h2>Visual echoes</h2>")
     echoes, _ = rest.split("<h2>Visual trail</h2>")
     assert duels.count('data:image/jpeg;base64,') == 3
     assert "earlier &amp; shot.jpg" in echoes

@@ -86,6 +86,8 @@ organize-photos --input /path/to/photos --review review.html
 
 Open `review.html` in your browser. The report works offline after generation and embeds reduced-size copies of the photos it displays.
 
+- **Find the match.** Guess which of three photos is the closest visual match to a shot from your folder. Rounds use cross-date matches with two distinct alternatives.
+- **Six-shot shortlist.** Skim up to six visually distinct photos and see how many photos each represents. The report skips extra picks once everything closely resembles a photo already on the shortlist.
 - **Photo duels.** Pick your favorite from two similar shots. The winner faces the next shot in the group until you have a keeper. Picks stay in the open report for that session.
 - **Visual echoes.** Discover lookalike images taken at least 90 days apart, such as two visits to the same spot. This uses capture dates from EXIF and CLIP similarity.
 
